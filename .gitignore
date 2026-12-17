@@ -3,3 +3,5 @@ target/
 node_modules/
 .idea/
 .vscode/
+**/application-local.properties
+**/dist/
