@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.Map;
 import java.util.UUID;
+import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,7 +34,11 @@ class ApplicationIsolationTest {
         UUID sessionId = createSession(institutionA);
 
         UUID applicationId = applicationService.submitApplication(
-                institutionA, sessionId, null);
+                institutionA,
+                sessionId,
+                null,
+                LocalDate.of(2008, 5, 12),
+                "9876543210");
 
         Map<String, Object> result =
                 applicationService.getApplication(institutionA, applicationId);
@@ -51,7 +56,11 @@ class ApplicationIsolationTest {
         UUID sessionId = createSession(institutionA);
 
         UUID applicationId = applicationService.submitApplication(
-                institutionA, sessionId, null);
+                institutionA,
+                sessionId,
+                null,
+                LocalDate.of(2008, 5, 12),
+                "9876543210");
 
         assertThrows(
                 ApplicationNotFoundException.class,
