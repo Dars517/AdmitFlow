@@ -1,4 +1,4 @@
-﻿AdmitFlow â€“ Decision Log
+AdmitFlow â€“ Decision Log
 
 
 
@@ -106,3 +106,29 @@ Confirmed business requirements
 - What is the approved mechanism for academic staff to enter or update ASAT scores?
 - What validation and audit requirements apply to ASAT score changes?
 - What is the agreed database representation for centre information?
+
+## Decision 003: Centre Data Model
+**Status:** Confirmed
+**Source:** Vikas Jain
+**Date:** 1 January 2027
+### Confirmed requirements and assumptions
+
+1. An institution can have multiple centres.
+2. Each course offering must be linked to exactly one centre.
+3. A separate Centres table under each institution will be maintained.
+4. Each centre must have a name and location.
+5. The exact database table design and implementation are left to the development team.
+
+### Implementation considerations
+
+- Create a separate `centres` table associated with institutions.
+- Associate each course offering with exactly one centre.
+- Enforce institution-level consistency between centres and course offerings.
+- Generate allocation runs independently for each course offering and its associated centre.
+- Preserve deterministic merit ranking and seat allocation within each run.
+
+### Open technical decisions
+
+- Exact column names and data types for centre name and location.
+- Whether centre location will be stored as a single text field or structured address fields.
+- Centre creation, updating and management workflow.

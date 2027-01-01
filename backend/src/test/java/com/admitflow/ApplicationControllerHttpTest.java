@@ -135,7 +135,6 @@ class ApplicationControllerHttpTest {
         UUID anotherInstitution = createInstitution(
                 "Another Institution");
 
-        // Mark the allocation run as approved with all required details.
         jdbcTemplate.update(
                 """
                 UPDATE allocation_runs
@@ -163,16 +162,27 @@ class ApplicationControllerHttpTest {
 
         UUID sessionId = createSession(institutionId);
 
+        UUID centreId = jdbcTemplate.queryForObject(
+                """
+                INSERT INTO centres
+                    (institution_id, name, location)
+                VALUES (?, 'Main Centre', 'Vijayawada')
+                RETURNING id
+                """,
+                UUID.class,
+                institutionId);
+
         UUID courseOfferingId = jdbcTemplate.queryForObject(
                 """
                 INSERT INTO course_offerings
-                    (institution_id, course_name, course_code)
-                VALUES (?, 'Java Full Stack', ?)
+                    (institution_id, course_name, course_code, centre_id)
+                VALUES (?, 'Java Full Stack', ?, ?)
                 RETURNING id
                 """,
                 UUID.class,
                 institutionId,
-                "JAVA-" + UUID.randomUUID());
+                "JAVA-" + UUID.randomUUID(),
+                centreId);
 
         UUID applicationId = applicationService.submitApplication(
                 institutionId,

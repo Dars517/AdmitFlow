@@ -14,9 +14,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.admitflow.application.AllocationApprovalService;
@@ -92,7 +93,7 @@ class AllocationApprovalWorkflowTest {
 
         TestData data = createTestData();
 
-        var authentication =
+        Authentication authentication =
                 new UsernamePasswordAuthenticationToken(
                         createStaff(data.institutionId(), "Regular Staff"),
                         null,
@@ -112,14 +113,12 @@ class AllocationApprovalWorkflowTest {
         assertEquals("PENDING", status);
     }
 
-    // Test 3: Already-approved allocation cannot be approved again.
-
     @Test
     void alreadyApprovedAllocationRunCannotBeApprovedAgain() {
 
         TestData data = createTestData();
 
-        var authentication = authenticatedStaff(
+        Authentication authentication = authenticatedStaff(
                 data.institutionId(),
                 "Academic Head");
 
@@ -134,22 +133,15 @@ class AllocationApprovalWorkflowTest {
                         authentication));
     }
 
-    // Test 4: Staff from another institution cannot approve.
-
     @Test
     void staffFromAnotherInstitutionCannotApproveAllocationRun() {
 
         TestData data = createTestData();
 
-        UUID anotherInstitutionId = jdbcTemplate.queryForObject(
-                """
-                INSERT INTO institutions (name)
-                VALUES ('Another Test Institution')
-                RETURNING id
-                """,
-                UUID.class);
+        UUID anotherInstitutionId = createInstitution(
+                "Another Test Institution");
 
-        var authentication = authenticatedStaff(
+        Authentication authentication = authenticatedStaff(
                 anotherInstitutionId,
                 "Another Institution Head");
 
@@ -167,15 +159,44 @@ class AllocationApprovalWorkflowTest {
         assertEquals("PENDING", status);
     }
 
+    private Authentication authenticatedStaff(
+            UUID institutionId,
+            String staffName) {
+
+        return new UsernamePasswordAuthenticationToken(
+                createStaff(institutionId, staffName),
+                null,
+                List.of(new SimpleGrantedAuthority("ALLOTMENT_APPROVE")));
+    }
+
+    private StaffPrincipal createStaff(
+            UUID institutionId,
+            String staffName) {
+
+        UUID staffId = UUID.randomUUID();
+
+        return new StaffPrincipal() {
+            @Override
+            public UUID getStaffId() {
+                return staffId;
+            }
+
+            @Override
+            public UUID getInstitutionId() {
+                return institutionId;
+            }
+
+            @Override
+            public String getStaffName() {
+                return staffName;
+            }
+        };
+    }
+
     private TestData createTestData() {
 
-        UUID institutionId = jdbcTemplate.queryForObject(
-                """
-                INSERT INTO institutions (name)
-                VALUES ('Approval Test Institution')
-                RETURNING id
-                """,
-                UUID.class);
+        UUID institutionId = createInstitution(
+                "Approval Test Institution");
 
         UUID sessionId = jdbcTemplate.queryForObject(
                 """
@@ -186,16 +207,27 @@ class AllocationApprovalWorkflowTest {
                 UUID.class,
                 institutionId);
 
+        UUID centreId = jdbcTemplate.queryForObject(
+                """
+                INSERT INTO centres
+                    (institution_id, name, location)
+                VALUES (?, 'Main Centre', 'Vijayawada')
+                RETURNING id
+                """,
+                UUID.class,
+                institutionId);
+
         UUID courseOfferingId = jdbcTemplate.queryForObject(
                 """
                 INSERT INTO course_offerings
-                    (institution_id, course_name, course_code)
-                VALUES (?, 'Java Full Stack', ?)
+                    (institution_id, course_name, course_code, centre_id)
+                VALUES (?, 'Java Full Stack', ?, ?)
                 RETURNING id
                 """,
                 UUID.class,
                 institutionId,
-                "JAVA-" + UUID.randomUUID());
+                "JAVA-" + UUID.randomUUID(),
+                centreId);
 
         UUID applicationId = applicationService.submitApplication(
                 institutionId,
@@ -241,41 +273,18 @@ class AllocationApprovalWorkflowTest {
                 applicationId,
                 runId);
 
-        return new TestData(institutionId, applicationId, runId);
+        return new TestData(
+                institutionId,
+                applicationId,
+                runId);
     }
 
-    private UsernamePasswordAuthenticationToken authenticatedStaff(
-            UUID institutionId,
-            String staffName) {
+    private UUID createInstitution(String name) {
 
-        return new UsernamePasswordAuthenticationToken(
-                createStaff(institutionId, staffName),
-                null,
-                List.of(new SimpleGrantedAuthority("ALLOTMENT_APPROVE")));
-    }
-
-    private StaffPrincipal createStaff(
-            UUID institutionId,
-            String staffName) {
-
-        return new StaffPrincipal() {
-            private final UUID staffId = UUID.randomUUID();
-
-            @Override
-            public UUID getStaffId() {
-                return staffId;
-            }
-
-            @Override
-            public UUID getInstitutionId() {
-                return institutionId;
-            }
-
-            @Override
-            public String getStaffName() {
-                return staffName;
-            }
-        };
+        return jdbcTemplate.queryForObject(
+                "INSERT INTO institutions (name) VALUES (?) RETURNING id",
+                UUID.class,
+                name);
     }
 
     private record TestData(
