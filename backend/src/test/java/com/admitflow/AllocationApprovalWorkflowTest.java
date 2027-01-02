@@ -202,6 +202,122 @@ class AllocationApprovalWorkflowTest {
         assertEquals("PENDING", status);
     }
     
+    @Test
+    void nonStaffPrincipalCannotApproveAllocationRun() {
+
+        TestData data = createTestData();
+
+        Authentication authentication =
+                new UsernamePasswordAuthenticationToken(
+                        "ordinary-user",
+                        null,
+                        List.of(new SimpleGrantedAuthority("ALLOTMENT_APPROVE")));
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> approvalService.approveAllocationRun(
+                        data.runId(),
+                        authentication));
+
+        String status = jdbcTemplate.queryForObject(
+                "SELECT approval_status FROM allocation_runs WHERE id = ?",
+                String.class,
+                data.runId());
+
+        assertEquals("PENDING", status);
+    }
+    
+    @Test
+    void staffWithNullStaffIdCannotApproveAllocationRun() {
+
+        TestData data = createTestData();
+
+        StaffPrincipal principal = createStaff(
+                null,
+                data.institutionId(),
+                "Academic Head");
+
+        Authentication authentication =
+                new UsernamePasswordAuthenticationToken(
+                        principal,
+                        null,
+                        List.of(new SimpleGrantedAuthority("ALLOTMENT_APPROVE")));
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> approvalService.approveAllocationRun(
+                        data.runId(),
+                        authentication));
+
+        String status = jdbcTemplate.queryForObject(
+                "SELECT approval_status FROM allocation_runs WHERE id = ?",
+                String.class,
+                data.runId());
+
+        assertEquals("PENDING", status);
+    }
+    
+    @Test
+    void staffWithNullInstitutionIdCannotApproveAllocationRun() {
+
+        TestData data = createTestData();
+
+        StaffPrincipal principal = createStaff(
+                UUID.randomUUID(),
+                null,
+                "Academic Head");
+
+        Authentication authentication =
+                new UsernamePasswordAuthenticationToken(
+                        principal,
+                        null,
+                        List.of(new SimpleGrantedAuthority("ALLOTMENT_APPROVE")));
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> approvalService.approveAllocationRun(
+                        data.runId(),
+                        authentication));
+
+        String status = jdbcTemplate.queryForObject(
+                "SELECT approval_status FROM allocation_runs WHERE id = ?",
+                String.class,
+                data.runId());
+
+        assertEquals("PENDING", status);
+    }
+    
+    @Test
+    void staffWithNullStaffNameCannotApproveAllocationRun() {
+
+        TestData data = createTestData();
+
+        StaffPrincipal principal = createStaff(
+                UUID.randomUUID(),
+                data.institutionId(),
+                null);
+
+        Authentication authentication =
+                new UsernamePasswordAuthenticationToken(
+                        principal,
+                        null,
+                        List.of(new SimpleGrantedAuthority("ALLOTMENT_APPROVE")));
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> approvalService.approveAllocationRun(
+                        data.runId(),
+                        authentication));
+
+        String status = jdbcTemplate.queryForObject(
+                "SELECT approval_status FROM allocation_runs WHERE id = ?",
+                String.class,
+                data.runId());
+
+        assertEquals("PENDING", status);
+    }
+    
+    
     private Authentication authenticatedStaff(
             UUID institutionId,
             String staffName) {
@@ -216,7 +332,16 @@ class AllocationApprovalWorkflowTest {
             UUID institutionId,
             String staffName) {
 
-        UUID staffId = UUID.randomUUID();
+        return createStaff(
+                UUID.randomUUID(),
+                institutionId,
+                staffName);
+    }
+
+    private StaffPrincipal createStaff(
+            UUID staffId,
+            UUID institutionId,
+            String staffName) {
 
         return new StaffPrincipal() {
             @Override
@@ -334,5 +459,35 @@ class AllocationApprovalWorkflowTest {
             UUID institutionId,
             UUID applicationId,
             UUID runId) {
+    }
+    
+    @Test
+    void staffWithBlankStaffNameCannotApproveAllocationRun() {
+
+        TestData data = createTestData();
+
+        StaffPrincipal principal = createStaff(
+                UUID.randomUUID(),
+                data.institutionId(),
+                "   ");
+
+        Authentication authentication =
+                new UsernamePasswordAuthenticationToken(
+                        principal,
+                        null,
+                        List.of(new SimpleGrantedAuthority("ALLOTMENT_APPROVE")));
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> approvalService.approveAllocationRun(
+                        data.runId(),
+                        authentication));
+
+        String status = jdbcTemplate.queryForObject(
+                "SELECT approval_status FROM allocation_runs WHERE id = ?",
+                String.class,
+                data.runId());
+
+        assertEquals("PENDING", status);
     }
 }
