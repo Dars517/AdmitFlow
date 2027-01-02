@@ -1,6 +1,8 @@
 package com.admitflow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
@@ -106,5 +108,80 @@ class BatchAllocationServiceTest {
 
 		assertEquals("STAR", result.get(59).batchType());
 		assertEquals("REGULAR", result.get(60).batchType());
+	}
+
+	@Test
+	void shouldReturnEmptyListForNoApplicants() {
+	        var result = allocationService.allocate(List.of());
+
+	        assertTrue(result.isEmpty());
+	}
+
+	@Test
+	void shouldRejectNullApplicantList() {
+	        assertThrows(
+	                IllegalArgumentException.class,
+	                () -> allocationService.allocate(null));
+	}
+
+	@Test
+	void shouldRejectNullApplicantInsideList() {
+	        List<MeritRankingService.RankedApplicant> ranked =
+	                new ArrayList<>();
+
+	        ranked.add(null);
+
+	        assertThrows(
+	                IllegalArgumentException.class,
+	                () -> allocationService.allocate(ranked));
+	}
+
+	@Test
+	void shouldAllocateExactlySixtyApplicantsToStar() {
+	        List<ApplicantScore> applicants = new ArrayList<>();
+
+	        for (int i = 1; i <= 60; i++) {
+	                applicants.add(new ApplicantScore(
+	                        "ASC" + String.format("%04d", i),
+	                        BigDecimal.valueOf(1000 - i)));
+	        }
+
+	        var ranked = rankingService.rankApplicants(applicants);
+	        var result = allocationService.allocate(ranked);
+
+	        assertEquals(60, result.size());
+	        assertEquals(60, result.stream()
+	                .filter(a -> a.batchType().equals("STAR"))
+	                .count());
+
+	        assertFalse(result.stream()
+	                .anyMatch(a -> a.batchType().equals("REGULAR")));
+	}
+
+	@Test
+	void shouldAllocate181stApplicantToSecondRegularBatch() {
+	        List<ApplicantScore> applicants = new ArrayList<>();
+
+	        for (int i = 1; i <= 181; i++) {
+	                applicants.add(new ApplicantScore(
+	                        "ASC" + String.format("%04d", i),
+	                        BigDecimal.valueOf(1000 - i)));
+	        }
+
+	        var ranked = rankingService.rankApplicants(applicants);
+	        var result = allocationService.allocate(ranked);
+
+	        assertEquals("REGULAR", result.get(180).batchType());
+	        assertEquals(2, result.get(180).batchNumber());
+
+	        assertEquals(120, result.stream()
+	                .filter(a -> a.batchType().equals("REGULAR")
+	                        && a.batchNumber() == 1)
+	                .count());
+
+	        assertEquals(1, result.stream()
+	                .filter(a -> a.batchType().equals("REGULAR")
+	                        && a.batchNumber() == 2)
+	                .count());
 	}
 }
