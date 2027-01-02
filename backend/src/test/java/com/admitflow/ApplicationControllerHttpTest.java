@@ -128,6 +128,74 @@ class ApplicationControllerHttpTest {
     }
 
     @Test
+    void applicantCannotSeeCancelledAllocationResults() throws Exception {
+
+        AllocationTestData data = createAllocationTestData();
+
+        jdbcTemplate.update(
+                """
+                UPDATE allocation_runs
+                SET approval_status = 'APPROVED',
+                    approved_by_staff_id = ?,
+                    approved_by_staff_name = ?,
+                    approved_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+                """,
+                UUID.randomUUID(),
+                "Academic Head",
+                data.runId());
+
+        jdbcTemplate.update(
+                """
+                UPDATE batch_allocations
+                SET allocation_status = 'CANCELLED'
+                WHERE allocation_run_id = ?
+                """,
+                data.runId());
+
+        mockMvc.perform(
+                get("/api/applications/{applicationId}/results",
+                        data.applicationId())
+                        .requestAttr("institutionId", data.institutionId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void applicantCannotSeeTransferredAllocationResults() throws Exception {
+
+        AllocationTestData data = createAllocationTestData();
+
+        jdbcTemplate.update(
+                """
+                UPDATE allocation_runs
+                SET approval_status = 'APPROVED',
+                    approved_by_staff_id = ?,
+                    approved_by_staff_name = ?,
+                    approved_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+                """,
+                UUID.randomUUID(),
+                "Academic Head",
+                data.runId());
+
+        jdbcTemplate.update(
+                """
+                UPDATE batch_allocations
+                SET allocation_status = 'TRANSFERRED'
+                WHERE allocation_run_id = ?
+                """,
+                data.runId());
+
+        mockMvc.perform(
+                get("/api/applications/{applicationId}/results",
+                        data.applicationId())
+                        .requestAttr("institutionId", data.institutionId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
     void anotherInstitutionCannotSeeAllocationResults() throws Exception {
 
         AllocationTestData data = createAllocationTestData();
@@ -154,6 +222,29 @@ class ApplicationControllerHttpTest {
                         .requestAttr("institutionId", anotherInstitution))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void returns404WhenApplicationDoesNotExist() throws Exception {
+
+        UUID institutionId = createInstitution("Test Institution");
+
+        mockMvc.perform(
+                get("/api/applications/{applicationId}", UUID.randomUUID())
+                        .requestAttr("institutionId", institutionId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").exists());
+    }
+
+    @Test
+    void returns400WhenApplicationIdIsInvalid() throws Exception {
+
+        UUID institutionId = createInstitution("Test Institution");
+
+        mockMvc.perform(
+                get("/api/applications/{applicationId}", "invalid-uuid")
+                        .requestAttr("institutionId", institutionId))
+                .andExpect(status().isBadRequest());
     }
 
     private AllocationTestData createAllocationTestData() {
@@ -251,6 +342,23 @@ class ApplicationControllerHttpTest {
                 UUID.class,
                 institutionId,
                 "2026-2027");
+    }
+
+    @Test
+    void returns400WhenInstitutionIdIsMissing() throws Exception {
+
+        mockMvc.perform(
+                get("/api/applications/{applicationId}", UUID.randomUUID()))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void returns400WhenInstitutionIdIsMissingForAllocationResults() throws Exception {
+
+        mockMvc.perform(
+                get("/api/applications/{applicationId}/results",
+                        UUID.randomUUID()))
+                .andExpect(status().isBadRequest());
     }
 
     private record AllocationTestData(
