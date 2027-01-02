@@ -132,3 +132,36 @@ Confirmed business requirements
 - Exact column names and data types for centre name and location.
 - Whether centre location will be stored as a single text field or structured address fields.
 - Centre creation, updating and management workflow.
+
+---
+
+## Change Request Log
+
+### CR-001: Top-100 Cross-Centre Scholarship and Laptop Allocation Enhancement
+
+- **Status:** Proposed – Pending final team and client confirmation
+- **Received:** 21 December 2026
+- **Initial written response:** 22 December 2026
+- **Original release date:** 12 January 2027
+- **Proposed enhancement date:** 5 February 2027 (subject to final team and client confirmation)
+- **Existing release features proposed for removal:** None
+
+#### Requested scope (awaiting final confirmation)
+
+1. Rank the **Top-100 students** across **all centres** after all ASAT tests close.
+2. **Highest ASAT score** is ranked first.
+3. Ties are broken by **lower `ENROL_NO`**, with a **system-generated student ID** fallback if needed.
+4. The **nominal 100% scholarship** replaces existing discounts, while the **applied tuition scholarship remains capped at 60%**.
+5. **Laptop allocation** and **student acknowledgement** are tracked separately.
+
+#### Decision status breakdown
+
+| Item | Classification | Status |
+| --- | --- | --- |
+| Allocation run-level approval by Anita Sharma (`ALLOTMENT_APPROVE`) | Confirmed client decision (Decision 001, 31 Dec 2026) | Confirmed |
+| Course offering linked to exactly one centre; separate allocation run per course offering and centre | Confirmed client decision (Decisions 002–003, 1 Jan 2027) | Confirmed |
+| Top-100 cross-centre scholarship & laptop tracking scope, 60% tuition cap | Change request received 21 Dec 2026 | Pending final confirmation |
+| Enhancement target date: 5 February 2027 | Proposed schedule | Pending team & client approval |
+| JWT configuration (`issuer=admitflow`, `audience=admitflow-api`, `HS256`, 30-minute expiry, env-stored key) | Proposed technical choice | Pending team confirmation & ownership |
+| `StaffPrincipal` reuse and role/permission persistence design | Proposed technical choice | Pending team confirmation |
+
