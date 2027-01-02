@@ -2,8 +2,10 @@
 package com.admitflow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.math.BigDecimal;
+import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -65,5 +67,58 @@ class MeritRankingServiceTest {
                 service.rankApplicants(applicants);
 
         assertEquals(firstRun, secondRun);
+    }
+
+    @Test
+    void returnsEmptyListForEmptyApplicants() {
+        assertEquals(List.of(), service.rankApplicants(List.of()));
+    }
+
+    @Test
+    void rejectsNullApplicantList() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.rankApplicants(null)
+        );
+    }
+
+    @Test
+    void rejectsNullApplicantEntry() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.rankApplicants(
+                        Collections.singletonList(null)
+                )
+        );
+    }
+
+    @Test
+    void rejectsNullAsatScore() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.rankApplicants(
+                        List.of(new ApplicantScore("ASC1001", null))
+                )
+        );
+    }
+
+    @Test
+    void rejectsNullEnrolmentNumber() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.rankApplicants(
+                        List.of(new ApplicantScore(null, new BigDecimal("200")))
+                )
+        );
+    }
+
+    @Test
+    void rejectsBlankEnrolmentNumber() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.rankApplicants(
+                        List.of(new ApplicantScore(" ", new BigDecimal("200")))
+                )
+        );
     }
 }

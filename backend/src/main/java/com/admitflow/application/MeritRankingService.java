@@ -28,6 +28,25 @@ public class MeritRankingService {
                     "Applicant list cannot be null");
         }
 
+        for (ApplicantScore applicant : applicants) {
+
+            if (applicant == null) {
+                throw new IllegalArgumentException(
+                        "Applicant cannot be null");
+            }
+
+            if (applicant.asatScore() == null) {
+                throw new IllegalArgumentException(
+                        "ASAT score cannot be null");
+            }
+
+            if (applicant.enrolmentNumber() == null
+                    || applicant.enrolmentNumber().isBlank()) {
+                throw new IllegalArgumentException(
+                        "Enrolment number cannot be blank");
+            }
+        }
+
         return applicants.stream()
                 .sorted(
                         Comparator.comparing(
