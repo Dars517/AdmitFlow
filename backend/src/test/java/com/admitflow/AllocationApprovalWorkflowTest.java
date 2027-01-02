@@ -158,7 +158,50 @@ class AllocationApprovalWorkflowTest {
 
         assertEquals("PENDING", status);
     }
+    
+    @Test
+    void nullAuthenticationCannotApproveAllocationRun() {
 
+        TestData data = createTestData();
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> approvalService.approveAllocationRun(
+                        data.runId(),
+                        null));
+
+        String status = jdbcTemplate.queryForObject(
+                "SELECT approval_status FROM allocation_runs WHERE id = ?",
+                String.class,
+                data.runId());
+
+        assertEquals("PENDING", status);
+    }
+    
+    @Test
+    void unauthenticatedUserCannotApproveAllocationRun() {
+
+        TestData data = createTestData();
+
+        Authentication authentication =
+                new UsernamePasswordAuthenticationToken(
+                        createStaff(data.institutionId(), "Academic Head"),
+                        null);
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> approvalService.approveAllocationRun(
+                        data.runId(),
+                        authentication));
+
+        String status = jdbcTemplate.queryForObject(
+                "SELECT approval_status FROM allocation_runs WHERE id = ?",
+                String.class,
+                data.runId());
+
+        assertEquals("PENDING", status);
+    }
+    
     private Authentication authenticatedStaff(
             UUID institutionId,
             String staffName) {
